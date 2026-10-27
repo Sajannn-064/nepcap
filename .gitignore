@@ -1,0 +1,36 @@
+# ---- Python ----
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---- Secrets: never commit these (git history is permanent) ----
+.env
+*.key
+backend/data/keys.json
+
+# ---- Big or private files ----
+backend/models/*
+!backend/models/.gitkeep
+backend/data/*
+!backend/data/.gitkeep
+*.mp4
+*.mov
+*.mp3
+*.wav
+*.m4a
+
+# ---- Test data that contains someone else's podcast text ----
+# Remove these two lines only with the owner's permission.
+backend/tests/fixtures/pinpoint_reference.txt
+backend/tests/fixtures/gemini_tagged.txt
+
+# ---- Frontend (later) ----
+node_modules/
+frontend/dist/
+
+# ---- OS / editor ----
+.DS_Store
+.idea/
+.vscode/
