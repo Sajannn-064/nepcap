@@ -1,0 +1,6 @@
+# Pipeline
+faster-whisper==1.2.1
+av<17            # pinned: newer av breaks faster-whisper 1.2.1 (metadata_errors error)
+
+# Tests
+pytest
