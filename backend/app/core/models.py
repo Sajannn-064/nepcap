@@ -17,7 +17,8 @@ class Piece:
     """One stretch of speech found by VAD. Times are in seconds."""
     start: float
     end: float
-    text: str = ""          # draft text, filled in by the draft stage
+    text: str = ""          # draft text, later the corrected text
+    speaker: str = GUEST    # H / G / V, filled in by the correction stage
 
 
 @dataclass

@@ -1,0 +1,14 @@
+Listen to the attached Nepali podcast audio. Below are numbered auto-generated transcript lines. They contain mistakes, mostly words that sound like the real words. Correct each line so it matches what is actually said in the audio, and tag who is speaking.
+
+Rules:
+- Output ONLY lines of the form: number| speaker| corrected text
+- speaker is H (host), G (guest) or V (voiceover / intro / outro).
+- Tag each line with whoever speaks most of it.
+- If the OTHER person speaks inside the line (even a whole sentence), put those words in [square brackets].
+- Keep exactly the same line numbers and the same number of lines. Do not merge, split or reorder lines.
+- Write in Nepali (Devanagari). Do not replace Nepali words with Hindi.
+- Fix spelling and grammar, but do not add words that were not spoken.
+- If a line is too unclear to correct, keep it as it is (and still add the speaker tag).
+- No introduction, no explanation, no code fences.
+
+Lines:

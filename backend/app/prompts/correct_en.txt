@@ -1,0 +1,10 @@
+Listen to the attached English podcast audio. Below are numbered auto-generated transcript lines. Correct each line so it matches what is actually said, and tag who is speaking.
+
+Rules:
+- Output ONLY lines of the form: number| speaker| corrected text
+- speaker is H (host), G (guest) or V (voiceover / intro / outro).
+- If the OTHER person speaks inside the line, put those words in [square brackets].
+- Keep exactly the same line numbers and the same number of lines.
+- No introduction, no explanation, no code fences.
+
+Lines:
