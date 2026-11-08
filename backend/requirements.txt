@@ -3,8 +3,14 @@ faster-whisper==1.2.1
 av<17            # pinned: newer av breaks faster-whisper 1.2.1 (metadata_errors error)
 numpy
 
-# Gemini (only needed when use the API instead of --tags)
+# Gemini (only needed when you use the API instead of --tags)
 google-genai
+
+# Web server
+fastapi
+uvicorn
+python-multipart   # needed for file uploads
 
 # Tests
 pytest
+httpx              # used by FastAPI's TestClient
