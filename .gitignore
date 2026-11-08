@@ -35,3 +35,6 @@ frontend/dist/
 .idea/
 .vscode/
 tests/
+tagged.txt
+tagged_numbered.txt
+data/
