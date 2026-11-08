@@ -1,5 +1,6 @@
 """Stage 5: turn corrected pieces into short, timed, speaker-coloured captions."""
 
+import math
 import re
 
 from ..languages import LanguageProfile
@@ -29,24 +30,50 @@ def words_from_text(speaker, text, drop_max_words=DROP_MAX_WORDS):
     return words
 
 
+def even_split(words, max_words):
+    """Cut a list of words into the fewest chunks of at most max_words, as equal as
+    possible: 6 words -> 3+3, 7 words -> 4+3 (never 5+1 or 5+2)."""
+    n = len(words)
+    parts = max(1, math.ceil(n / max_words))
+    base, extra = divmod(n, parts)           # the first `extra` chunks get one more word
+    chunks, i = [], 0
+    for k in range(parts):
+        size = base + (1 if k < extra else 0)
+        chunks.append(words[i:i + size])
+        i += size
+    return chunks
+
+
 def split_words(words, max_words):
-    """Cut a list of words into caption-sized chunks. A new chunk starts when the
-    speaker changes, at max_words, and (from 2 words on) after a comma / question mark."""
-    chunks, cur = [], []
+    """Cut words into caption-sized chunks, each with ONE speaker and at most max_words.
+    1. a speaker change always starts a new run;
+    2. inside a run, phrases end after a comma / question mark (from 2 words on);
+    3. a lonely last word joins the previous phrase if that still fits;
+    4. a phrase longer than max_words is cut into equal parts."""
+    runs, cur = [], []
     for w in words:
         if cur and w.speaker != cur[-1].speaker:
-            chunks.append(cur)
+            runs.append(cur)
             cur = []
         cur.append(w)
-        if len(cur) >= max_words or (PHRASE_END.search(w.text) and len(cur) >= 2):
-            chunks.append(cur)
-            cur = []
     if cur:
-        # a lonely last word joins the previous chunk, but only if the same person says it
-        if chunks and len(cur) == 1 and chunks[-1][-1].speaker == cur[0].speaker:
-            chunks[-1].extend(cur)
-        else:
-            chunks.append(cur)
+        runs.append(cur)
+
+    chunks = []
+    for run in runs:
+        phrases, cur = [], []
+        for w in run:
+            cur.append(w)
+            if PHRASE_END.search(w.text) and len(cur) >= 2:
+                phrases.append(cur)
+                cur = []
+        if cur:
+            if phrases and len(cur) == 1 and len(phrases[-1]) + 1 <= max_words:
+                phrases[-1].extend(cur)
+            else:
+                phrases.append(cur)
+        for phrase in phrases:
+            chunks += even_split(phrase, max_words)
     return chunks
 
 
@@ -66,9 +93,10 @@ def chunk_times(chunks, start, end):
     return times
 
 
-def merge_short(chunks, start, end, min_dur):
-    """Merge chunks shorter than min_dur into a neighbour spoken by the SAME person.
-    If there is no such neighbour the chunk stays short (never mix two speakers)."""
+def merge_short(chunks, start, end, min_dur, max_words=None):
+    """Merge chunks shorter than min_dur into a neighbour spoken by the SAME person,
+    but only if the result still has at most max_words words (when given).
+    If no neighbour qualifies the chunk stays short."""
     chunks = [list(c) for c in chunks]
     while len(chunks) > 1:
         times = chunk_times(chunks, start, end)
@@ -76,11 +104,15 @@ def merge_short(chunks, start, end, min_dur):
         for j, (s, e) in enumerate(times):
             if e - s >= min_dur:
                 continue
-            same = [k for k in (j - 1, j + 1)
-                    if 0 <= k < len(chunks) and chunks[k][0].speaker == chunks[j][0].speaker]
-            if not same:
+            ok = [k for k in (j - 1, j + 1)
+                  if 0 <= k < len(chunks)
+                  and chunks[k][0].speaker == chunks[j][0].speaker
+                  and (max_words is None or len(chunks[k]) + len(chunks[j]) <= max_words)]
+            if not ok:
                 continue
-            a, b = sorted((j, same[0]))
+            # prefer the shorter neighbour, so merged captions stay balanced
+            k = min(ok, key=lambda x: len(chunks[x]))
+            a, b = sorted((j, k))
             chunks[a] = chunks[a] + chunks[b]
             del chunks[b]
             merged = True
@@ -92,7 +124,7 @@ def merge_short(chunks, start, end, min_dur):
 
 def build_piece_captions(piece, max_words, min_dur):
     words = words_from_text(piece.speaker, piece.text)
-    chunks = merge_short(split_words(words, max_words), piece.start, piece.end, min_dur)
+    chunks = merge_short(split_words(words, max_words), piece.start, piece.end, min_dur, max_words)
     if not chunks:
         return []
     times = chunk_times(chunks, piece.start, piece.end)
