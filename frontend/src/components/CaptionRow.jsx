@@ -1,10 +1,12 @@
+import { ArrowRight, Play, Scissors, Trash2 } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
+import { IconButton, SelectField } from "./ui.jsx";
 
 const SPEAKERS = [["H", "Host"], ["G", "Guest"], ["V", "Voice-over"]];
 
 // One editable caption. `text` is local state so you can type spaces freely;
 // every change is also sent up as a new list of words.
-const CaptionRow = memo(function CaptionRow({ caption, index, active, onPatch, onText, onDelete, onSplit, onSeek }) {
+const CaptionRow = memo(function CaptionRow({ caption, index, active, colors, onPatch, onText, onDelete, onSplit, onSeek }) {
   const ref = useRef(null);
   const [text, setText] = useState(() => caption.words.map((w) => w.text).join(" "));
   const speaker = caption.words[0]?.speaker ?? "G";
@@ -21,24 +23,27 @@ const CaptionRow = memo(function CaptionRow({ caption, index, active, onPatch, o
   };
 
   return (
-    <div ref={ref} className={`caption-row${active ? " active" : ""}${invalid ? " invalid" : ""}`}>
+    <div ref={ref} className={`caption-row${active ? " active" : ""}${invalid ? " invalid" : ""}`} style={{ "--speaker": colors[speaker] }}>
       <div className="row-head">
-        <span className="num">{index + 1}</span>
-        <button type="button" title="Play from here" onClick={() => onSeek(caption.start)}>▶</button>
-        <input type="number" step="0.05" min="0" value={caption.start} onChange={time("start")} aria-label="start seconds" />
-        <span>→</span>
-        <input type="number" step="0.05" min="0" value={caption.end} onChange={time("end")} aria-label="end seconds" />
-        <select value={speaker} onChange={(e) => onPatch(id, { speaker: e.target.value })} aria-label="speaker">
-          {SPEAKERS.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-        </select>
-        <button type="button" title="Split in two" disabled={caption.words.length < 2} onClick={() => onSplit(id)}>✂</button>
-        <button type="button" title="Delete" onClick={() => onDelete(id)}>🗑</button>
+        <span className="index">{index + 1}</span>
+        <IconButton label="Play from here" icon={Play} onClick={() => onSeek(caption.start)} />
+        <input className="input time" type="number" step="0.05" min="0" value={caption.start} onChange={time("start")} aria-label={`Caption ${index + 1} start, seconds`} />
+        <ArrowRight size={12} className="muted-icon" aria-hidden="true" />
+        <input className="input time" type="number" step="0.05" min="0" value={caption.end} onChange={time("end")} aria-label={`Caption ${index + 1} end, seconds`} />
+        <SelectField compact label={`Caption ${index + 1} speaker`} value={speaker}
+                     onValueChange={(v) => onPatch(id, { speaker: v })}
+                     options={SPEAKERS.map(([code, label]) => ({ value: code, label, swatch: colors[code] }))} />
+        <span className="spacer" />
+        <IconButton label="Split in two" icon={Scissors} disabled={caption.words.length < 2} onClick={() => onSplit(id)} />
+        <IconButton label="Delete caption" icon={Trash2} onClick={() => onDelete(id)} />
       </div>
       <textarea
+        className="input caption-text"
         rows={2}
         value={text}
-        onChange={(e) => { setText(e.target.value); onText(id, e.target.value); }}
         lang="ne"
+        aria-label={`Caption ${index + 1} text`}
+        onChange={(e) => { setText(e.target.value); onText(id, e.target.value); }}
       />
       {invalid && <p className="field-error">This caption ends before it starts.</p>}
     </div>

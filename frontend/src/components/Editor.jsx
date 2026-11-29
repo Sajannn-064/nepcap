@@ -1,8 +1,11 @@
+import { Check, CircleAlert, Download, FileText, Film, Image as ImageIcon, Plus, Save, Subtitles } from "lucide-react";
+import { Tabs } from "radix-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, fileUrl } from "../api.js";
 import { useSaver } from "../hooks/useSaver.js";
 import CaptionRow from "./CaptionRow.jsx";
 import StylePanel from "./StylePanel.jsx";
+import { Banner, Button, LinkMenu, Spinner, Toggle } from "./ui.jsx";
 import VideoWithCaptions from "./VideoWithCaptions.jsx";
 
 let nextId = 1;                                   // client-side ids, so rows keep their identity while editing
@@ -130,76 +133,74 @@ export default function Editor({ job, onRender }) {
     }
   };
 
-  if (loadError) return <p className="banner error">Could not load the captions: {loadError}</p>;
-  if (!project || !meta) return <p>Loading the editor…</p>;
+  if (loadError) return <Banner tone="error">Could not load the captions: {loadError}</Banner>;
+  if (!project || !meta) return <p className="hint">Loading the editor</p>;
 
   const rendering = job.state === "rendering";
-  const statusText = { saved: "All changes saved", unsaved: "Unsaved changes", saving: "Saving…", error: `Save failed: ${saveError}` }[status];
+  const hasDownloads = job.files.output || job.files.srt || job.files.ass;
+  const downloads = [
+    job.files.output && { label: "Video with captions (.mp4)", icon: Film, href: fileUrl(jobId, "output", true) },
+    job.files.srt && { label: "Captions (.srt)", icon: FileText, href: fileUrl(jobId, "srt", true) },
+    job.files.ass && { label: "Styled captions (.ass)", icon: Subtitles, href: fileUrl(jobId, "ass", true) },
+  ].filter(Boolean);
+  const unsaved = status === "unsaved" || status === "error";
 
   return (
     <div className="editor">
       <div className="toolbar">
-        <label className="switch" title="Save automatically 0.8 seconds after you stop editing">
-          <input type="checkbox" checked={autoSave} onChange={(e) => toggleAutoSave(e.target.checked)} />
-          <span className="slider" /> Auto-save
-        </label>
-        <span className={`save-status ${status}`}>{statusText}</span>
-        {!autoSave && (
-          <button type="button" onClick={saveNow} disabled={status === "saved" || status === "saving"}>Save</button>
-        )}
+        <Toggle checked={autoSave} onCheckedChange={toggleAutoSave} title="Save automatically when you stop typing">Auto-save</Toggle>
+        <span className={`save-status ${status}`} role="status" aria-live="polite">
+          {status === "saving" && <><Spinner size={13} />Saving</>}
+          {status === "saved" && <><Check size={13} aria-hidden="true" />All changes saved</>}
+          {status === "unsaved" && <><i className="dot" aria-hidden="true" />Unsaved changes</>}
+          {status === "error" && <><CircleAlert size={13} aria-hidden="true" />Not saved: {saveError}</>}
+        </span>
         <span className="spacer" />
-        <button type="button" className="primary" onClick={handleRender} disabled={rendering || status === "saving"}>
-          {rendering ? "Rendering…" : "Render video"}
-        </button>
+        {!autoSave && <Button icon={Save} onClick={saveNow} disabled={!unsaved}>Save</Button>}
+        {hasDownloads && !rendering && (
+          <LinkMenu title="From the last render" items={downloads}
+                    trigger={<Button icon={Download}>Download</Button>} />
+        )}
+        <Button variant="primary" icon={Film} loading={rendering} onClick={handleRender} disabled={status === "saving"}>
+          {rendering ? "Rendering" : "Render video"}
+        </Button>
       </div>
 
       {job.render_error && (
-        <p className="banner error">
-          The video could not be rendered: {job.render_error}. The .srt and .ass files are still available below.
-        </p>
-      )}
-      {job.files.output && !rendering && (
-        <p className="downloads">
-          Output: <a href={fileUrl(jobId, "output", true)}>video (.mp4)</a> ·{" "}
-          <a href={fileUrl(jobId, "srt", true)}>captions.srt</a> ·{" "}
-          <a href={fileUrl(jobId, "ass", true)}>captions.ass</a>
-          {" "}<small>(from the last render: render again after editing)</small>
-        </p>
+        <Banner tone="error">
+          The video could not be rendered: {job.render_error}. The .srt and .ass files are still available from Download.
+        </Banner>
       )}
 
       <div className="columns">
         <section className="left">
           <VideoWithCaptions jobId={jobId} videoRef={videoRef} captions={project.captions}
                              style={project.style} onActiveChange={setActiveId} />
-          <div className="preview-box">
-            <button type="button" onClick={makePreview} disabled={preview.busy}>
-              {preview.busy ? "Rendering frame…" : "Preview frame (exact, uses FFmpeg)"}
-            </button>
-            {preview.error && <p className="field-error">{preview.error}</p>}
-            {preview.url && <img src={preview.url} alt="Preview of the current frame with captions" />}
-          </div>
+          <Button icon={ImageIcon} onClick={makePreview} loading={preview.busy}>Preview exact frame</Button>
+          {preview.error && <p className="field-error">{preview.error}</p>}
+          {preview.url && <img className="preview-img" src={preview.url} alt="The current frame with captions burned in" />}
         </section>
 
         <section className="right">
-          <div className="tabs">
-            <button type="button" className={tab === "captions" ? "tab on" : "tab"} onClick={() => setTab("captions")}>
-              Captions ({project.captions.length})
-            </button>
-            <button type="button" className={tab === "style" ? "tab on" : "tab"} onClick={() => setTab("style")}>Style</button>
-          </div>
-
-          {tab === "captions" ? (
-            <div className="caption-list">
-              {project.captions.map((c, i) => (
-                <CaptionRow key={c._id} caption={c} index={i} active={c._id === activeId}
-                            onPatch={patchCaption} onText={setText} onDelete={remove} onSplit={split} onSeek={seek} />
-              ))}
-              <button type="button" onClick={addAtCurrentTime}>+ Add caption at the video’s current time</button>
-            </div>
-          ) : (
-            <StylePanel style={project.style} templates={meta.templates} positions={meta.positions}
-                        animations={meta.animations} onChange={(style) => edit((p) => ({ ...p, style }))} />
-          )}
+          <Tabs.Root value={tab} onValueChange={setTab}>
+            <Tabs.List className="tabs" aria-label="Editor sections">
+              <Tabs.Trigger className="tab" value="captions">Captions <span className="count">{project.captions.length}</span></Tabs.Trigger>
+              <Tabs.Trigger className="tab" value="style">Style</Tabs.Trigger>
+            </Tabs.List>
+            <Tabs.Content value="captions" className="tab-panel">
+              <div className="caption-list">
+                {project.captions.map((c, i) => (
+                  <CaptionRow key={c._id} caption={c} index={i} active={c._id === activeId} colors={project.style.colors}
+                              onPatch={patchCaption} onText={setText} onDelete={remove} onSplit={split} onSeek={seek} />
+                ))}
+                <Button icon={Plus} onClick={addAtCurrentTime}>Add a caption at the current time</Button>
+              </div>
+            </Tabs.Content>
+            <Tabs.Content value="style" className="tab-panel">
+              <StylePanel style={project.style} templates={meta.templates} positions={meta.positions}
+                          animations={meta.animations} onChange={(style) => edit((p) => ({ ...p, style }))} />
+            </Tabs.Content>
+          </Tabs.Root>
         </section>
       </div>
     </div>

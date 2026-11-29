@@ -1,12 +1,14 @@
+import { ChevronLeft, Circle, Check, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api.js";
 import Editor from "../components/Editor.jsx";
+import { Banner, Button, ConfirmDialog, Spinner, StatusBadge } from "../components/ui.jsx";
 
 const STEPS = [
   ["vad", "Find where people speak"],
   ["draft", "Write a rough draft"],
-  ["correct", "Correct the text and tag speakers (Gemini)"],
+  ["correct", "Correct the text and tag speakers with Gemini"],
   ["captions", "Build short captions"],
 ];
 
@@ -15,10 +17,14 @@ function Progress({ job }) {
   return (
     <ol className="steps">
       {STEPS.map(([key, label], i) => {
-        let mark = "○";
-        if (job.state === "ready" || i < current) mark = "✓";
-        else if (i === current) mark = job.state === "error" ? "✗" : "…";
-        return <li key={key} className={i === current ? "current" : ""}><span>{mark}</span> {label}</li>;
+        let icon = <Circle size={16} aria-hidden="true" />;
+        let state = "todo";
+        if (job.state === "ready" || i < current) { icon = <Check size={16} aria-hidden="true" />; state = "done"; }
+        else if (i === current) {
+          state = job.state === "error" ? "failed" : "active";
+          icon = job.state === "error" ? <X size={16} aria-hidden="true" /> : <Spinner />;
+        }
+        return <li key={key} className={`step ${state}`}><span className="step-icon">{icon}</span>{label}</li>;
       })}
     </ol>
   );
@@ -45,27 +51,38 @@ export default function JobPage() {
   }, [id, working]);
 
   const render = async () => setJob(await api.renderJob(id));
-
   const remove = async () => {
-    if (!window.confirm("Delete this video and all its files?")) return;
     await api.deleteJob(id);
     navigate("/");
   };
 
-  if (error) return <p className="banner error">{error} <Link to="/">Back</Link></p>;
-  if (!job) return <p>Loading…</p>;
+  if (error) return <div className="page narrow"><Banner tone="error">{error}</Banner><Link to="/">Back to your videos</Link></div>;
+  if (!job) return <div className="page narrow"><p className="hint">Loading</p></div>;
 
   const editable = job.files.captions && (job.state === "ready" || job.state === "rendering");
 
   return (
-    <>
-      <p><Link to="/">← All videos</Link></p>
-      <h2>{job.name}</h2>
+    <div className={`page ${editable ? "wide" : "narrow"}`}>
+      <Link to="/" className="back"><ChevronLeft size={14} aria-hidden="true" />Videos</Link>
+      <div className="page-head">
+        <h1>{job.name}</h1>
+        <StatusBadge state={job.state} />
+        <span className="spacer" />
+        {!working && (
+          <ConfirmDialog
+            trigger={<Button variant="ghost" icon={Trash2}>Delete</Button>}
+            title="Delete this video?"
+            description="The video, the captions and every file made for it are removed from this computer. This cannot be undone."
+            confirmLabel="Delete video"
+            onConfirm={remove}
+          />
+        )}
+      </div>
 
-      {job.warnings.map((w) => <p key={w} className="banner warn">⚠ {w}</p>)}
+      {job.warnings.map((w) => <Banner key={w} tone="warn">{w}</Banner>)}
 
       {(job.state === "queued" || job.state === "running") && (
-        <div className="card">
+        <div className="panel">
           <Progress job={job} />
           <p className="hint">{job.message}</p>
           <p className="hint">The speech model is slow on a CPU. You can leave this page and come back.</p>
@@ -73,15 +90,13 @@ export default function JobPage() {
       )}
 
       {job.state === "error" && (
-        <div className="card">
+        <div className="panel">
           <Progress job={job} />
-          <p className="banner error">{job.error}</p>
+          <Banner tone="error">{job.error}</Banner>
         </div>
       )}
 
       {editable && <Editor job={job} onRender={render} />}
-
-      {!working && <p><button type="button" onClick={remove}>Delete this video</button></p>}
-    </>
+    </div>
   );
 }
