@@ -117,11 +117,7 @@ Six templates: `classic`, `bold-pop`, `boxed`, `minimal`, `center-big`, `top-new
 4. English karaoke-style word highlighting.
 5. Clipping tool (cut clips from a long video, vertical reframe, export presets, title and hashtags).
 6. Upload to YouTube Shorts and Instagram Reels.
-## Privacy and security
- 
-- The Gemini key stays on the server; the browser only sees a masked copy.
-- With Gemini on, the video's **audio is uploaded to Google**, and free-tier data may be used by Google to improve its products.
-- Never commit `keys.json`, `.env`, videos, models, or pasted Gemini text (`tagged*.txt`).
+
 ## Credits
  
 Nepali Whisper fine-tune by Dragneel (`whisper-large-v3-nepali-openslr`), converted to CTranslate2. Built on faster-whisper, FFmpeg, FastAPI, React, Radix UI and Lucide.
