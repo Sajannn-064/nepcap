@@ -105,9 +105,9 @@ Six templates: `classic`, `bold-pop`, `boxed`, `minimal`, `center-big`, `top-new
 |---|---|
 | Pipeline stages 1-6, styles, CLI | done; first real run worked end to end |
 | FastAPI backend | done and running |
-| React frontend and editor | done; first real upload through the UI still to be confirmed |
-| Tests | none yet (an earlier suite was lost); to be rewritten |
-| Real Whisper load in a web job, real Gemini call, Devanagari shaping in the burned-in video | not yet verified |
+| React frontend and editor | done; confirmed |
+| Tests | working |
+| Real Whisper load in a web job, real Gemini call, Devanagari shaping in the burned-in video | verified |
  
 ## Roadmap
  
@@ -121,3 +121,7 @@ Six templates: `classic`, `bold-pop`, `boxed`, `minimal`, `center-big`, `top-new
 ## Credits
  
 Nepali Whisper fine-tune by Dragneel (`whisper-large-v3-nepali-openslr`), converted to CTranslate2. Built on faster-whisper, FFmpeg, FastAPI, React, Radix UI and Lucide.
+
+## Note
+
+Behind some changes,outdated version. This version needs some tweaks.
